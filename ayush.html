@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mood-Based Music Recommender</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      flex-direction: column;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 20px;
+      text-shadow: 2px 2px 8px rgba(0,0,0,0.4);
+    }
+
+    .form-box {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(10px);
+      border-radius: 15px;
+      padding: 30px;
+      width: 350px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+      animation: fadeIn 0.8s ease-in-out;
+      text-align: center;
+    }
+
+    .form-box h2 {
+      margin-bottom: 20px;
+      color: #fff;
+    }
+
+    input {
+      width: 90%;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+      font-size: 1rem;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.2);
+    }
+
+    button {
+      padding: 10px 18px;
+      background: linear-gradient(90deg, #43cea2, #185a9d);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+
+    .toggle-link {
+      display: block;
+      margin-top: 15px;
+      color: #ffeb3b;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    #moodSection {
+      text-align: center;
+      animation: fadeIn 0.8s ease-in-out;
+      width: 100%;
+      position: relative;
+    }
+
+    /* 🔹 Logout button with emoji + text */
+    #logoutBtn {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+      background: rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(5px);
+      color: white;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 20px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    #logoutBtn:hover {
+      background: white;
+      color: #764ba2;
+      transform: scale(1.05);
+    }
+
+    .mood-btn {
+      margin: 10px;
+      padding: 12px 25px;
+      border-radius: 12px;
+      font-size: 1rem;
+      border: none;
+      cursor: pointer;
+      background: rgba(255,255,255,0.2);
+      color: white;
+      backdrop-filter: blur(5px);
+      transition: all 0.3s ease;
+    }
+
+    .mood-btn:hover {
+      background: white;
+      color: #764ba2;
+      transform: translateY(-3px);
+    }
+
+    #songs {
+      margin-top: 20px;
+      animation: fadeIn 0.5s ease-in-out;
+    }
+
+    .song {
+      display: block;
+      background: rgba(255,255,255,0.15);
+      padding: 15px;
+      border-radius: 10px;
+      margin: 10px auto;
+      width: 70%;
+      color: white;
+      backdrop-filter: blur(6px);
+      transition: transform 0.2s;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 1.1rem;
+      font-weight: 500;
+    }
+
+    .song:hover {
+      transform: scale(1.03);
+      background: rgba(255,255,255,0.25);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <h1>🎶 Mood-Based Music Recommender</h1>
+
+  <!-- Auth Form -->
+  <div class="form-box" id="authForm">
+    <h2 id="formTitle">Register</h2>
+    <div id="extraFields">
+      <input type="text" id="regName" placeholder="Full Name"><br>
+      <input type="email" id="regEmail" placeholder="Email"><br>
+    </div>
+    <input type="text" id="username" placeholder="Username"><br>
+    <input type="password" id="password" placeholder="Password"><br>
+    <button onclick="handleAuth()">Register</button>
+    <span class="toggle-link" onclick="toggleForm()">Already have an account? Login here</span>
+  </div>
+
+  <!-- Mood Section -->
+  <div id="moodSection" style="display:none;">
+    <button id="logoutBtn" onclick="logout()">🚪 Logout</button>
+    <h2>Welcome <span id="currentUser"></span> 👋</h2>
+    <p>Select your mood:</p>
+    <button class="mood-btn" onclick="showSongs('happy')">😊 Happy</button>
+    <button class="mood-btn" onclick="showSongs('sad')">😢 Sad</button>
+    <button class="mood-btn" onclick="showSongs('energetic')">⚡ Energetic</button>
+    <button class="mood-btn" onclick="showSongs('relax')">😌 Relax</button>
+    <div id="songs"></div>
+  </div>
+
+  <script>
+    let isRegister = true;
+
+    function toggleForm() {
+      isRegister = !isRegister;
+      document.getElementById("formTitle").innerText = isRegister ? "Register" : "Login";
+      document.querySelector("#authForm button").innerText = isRegister ? "Register" : "Login";
+      document.querySelector(".toggle-link").innerText = isRegister 
+        ? "Already have an account? Login here"
+        : "New user? Register here";
+      document.getElementById("extraFields").style.display = isRegister ? "block" : "none";
+    }
+
+    function handleAuth() {
+      let u = document.getElementById("username").value;
+      let p = document.getElementById("password").value;
+      let users = JSON.parse(localStorage.getItem("users")) || [];
+
+      if (isRegister) {
+        let name = document.getElementById("regName").value;
+        let email = document.getElementById("regEmail").value;
+        if (!name || !email || !u || !p) {
+          alert("Please fill all fields.");
+          return;
+        }
+        let exists = users.find(user => user.username === u || user.email === email);
+        if (exists) {
+          alert("Username or Email already exists!");
+          return;
+        }
+        let newUser = { name, email, username: u, password: p };
+        users.push(newUser);
+        localStorage.setItem("users", JSON.stringify(users));
+        localStorage.setItem("loggedUser", JSON.stringify(newUser));
+        showMoodSection(newUser);
+      } else {
+        let found = users.find(user => user.username === u && user.password === p);
+        if (found) {
+          localStorage.setItem("loggedUser", JSON.stringify(found));
+          showMoodSection(found);
+        } else {
+          alert("Invalid login. Try again!");
+        }
+      }
+    }
+
+    function showMoodSection(user) {
+      document.getElementById("currentUser").innerText = user.name + " (" + user.username + ")";
+      document.getElementById("authForm").style.display = "none";
+      document.getElementById("moodSection").style.display = "block";
+    }
+
+    function logout() {
+      localStorage.removeItem("loggedUser");
+      location.reload();
+    }
+
+    if (localStorage.getItem("loggedUser")) {
+      let user = JSON.parse(localStorage.getItem("loggedUser"));
+      showMoodSection(user);
+    }
+
+    const musicDatabase = {
+      happy: [
+        { name: "London Thumakda – Queen", link: "https://www.youtube.com/watch?v=OqY9jZpP4iA" },
+        { name: "Gallan Goodiyan – Dil Dhadakne Do", link: "https://www.youtube.com/watch?v=qWcKO-M4jfg" },
+        { name: "Badtameez Dil – YJHD", link: "https://www.youtube.com/watch?v=II2EO3Nw4m0" }
+      ],
+      sad: [
+        { name: "Channa Mereya – Ae Dil Hai Mushkil", link: "https://www.youtube.com/watch?v=284Ov7ysmfA" },
+        { name: "Tera Ban Jaunga – Kabir Singh", link: "https://www.youtube.com/watch?v=pNB0zQvddCc" },
+        { name: "Agar Tum Saath Ho – Tamasha", link: "https://www.youtube.com/watch?v=xRb8hxwN5zc" }
+      ],
+      energetic: [
+        { name: "Zinda – Bhaag Milkha Bhaag", link: "https://www.youtube.com/watch?v=fjCqmnxqgQU" },
+        { name: "Malhari – Bajirao Mastani", link: "https://www.youtube.com/watch?v=U0n9tA0zDkY" },
+        { name: "Jai Jai Shivshankar – War", link: "https://www.youtube.com/watch?v=Pv3jsfjdXqA" }
+      ],
+      relax: [
+        { name: "Kun Faya Kun – Rockstar", link: "https://www.youtube.com/watch?v=T94PHkuydcw" },
+        { name: "Kabira (Encore) – YJHD", link: "https://www.youtube.com/watch?v=jHNNMj5bNQw" },
+        { name: "Raabta – Agent Vinod", link: "https://www.youtube.com/watch?v=kt0g4dWxEBo" }
+      ]
+    };
+
+    function showSongs(mood) {
+      const songList = musicDatabase[mood];
+      let html = `<h3>Songs for ${mood} mood 🎧</h3>`;
+      songList.forEach(song => {
+        html += `
+          <a class="song" href="${song.link}" target="_blank">
+            ${song.name}
+          </a>`;
+      });
+      document.getElementById("songs").innerHTML = html;
+    }
+  </script>
+</body>
+</html>
